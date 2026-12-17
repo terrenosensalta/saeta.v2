@@ -2,6 +2,7 @@
 "use strict";
 // ================= Constantes =================
 const API = "https://fotttmvhpxtvzgykwvly.supabase.co/functions/v1/saeta?p=";
+const API_RECO = "https://fotttmvhpxtvzgykwvly.supabase.co/functions/v1/saeta-v2?p=";   // recomendación (con opción de caminar más)
 const REFRESCO_MS = 8000;
 const VEL_BUS_KMH = 15;
 const PASO_M_MIN = 60;               // caminata tranquila
@@ -23,11 +24,12 @@ const estado = {
   avisados: new Set(), reco: null,
   viaje: null, lista: [], ultimoNivel: null, mapa: null, capas: null, timer: null, ultimaOk: 0,
   aviso: true,
+  caminarMas: false,                  // buscar líneas aunque haya que caminar más (hasta unos 2,5 km)
 };
 
 // ================= Utilidades =================
-async function api(path) {
-  const r = await fetch(API + path, { cache: "no-store" });
+async function api(path, base = API) {
+  const r = await fetch(base + path, { cache: "no-store" });
   if (!r.ok) throw new Error("HTTP " + r.status);
   const d = await r.json();
   if (d.error && d.error !== 0) throw new Error(String(d.error));
@@ -133,9 +135,10 @@ async function cargarRuta(cod) {
 
 function paradasCerca(p) {
   const conDist = estado.paradas.map((s) => ({ s, d: metros(p, s) })).sort((a, b) => a.d - b.d);
-  const dentro = conDist.filter((x) => x.d <= RADIO_PARADAS_M);
-  // Más de 2 km a pie no es una opción: mejor avisar que la línea no pasa cerca.
-  return (dentro.length >= 2 ? dentro : conDist.slice(0, 4).filter((x) => x.d <= 2000)).slice(0, 14);
+  const radio = estado.caminarMas ? 1600 : RADIO_PARADAS_M, tope = estado.caminarMas ? 3000 : 2000;
+  const dentro = conDist.filter((x) => x.d <= radio);
+  // Más allá del tope a pie no es una opción: mejor avisar que la línea no pasa cerca.
+  return (dentro.length >= 2 ? dentro : conDist.slice(0, 4).filter((x) => x.d <= tope)).slice(0, 16);
 }
 
 // ================= Origen y destino =================
@@ -501,12 +504,14 @@ function mostrarEstado() {
   const lista = estado.lista, v = estado.viaje, pas = $("pastilla");
   $("btnEscribir").classList.add("oculto");
   $("cajaSalir").classList.toggle("oculto", !v); $("cajaBajar").classList.toggle("oculto", !v);
+  $("btnCaminar").classList.toggle("oculto", !v || !origenEfectivo().p || origenEfectivo().aprox);
+  if (v) $("txtCaminar").textContent = v.caminaM < 40 ? "Estás en la parada" : `Llevame a la parada · ${txtMetros(v.caminaM)}`;
   pintarOtra();
   if (!v) {
     const sinGps = estado.desde.tipo === "gps" && !estado.yo;
     if (sinGps && !estado.gpsError) tarjetaProblema("Ubicando", "Buscando…", "Estoy averiguando dónde estás. Si tarda, escribí tu dirección.", true);
     else if (sinGps) tarjetaProblema("Sin ubicación", "¿Dónde estás?", "No tengo permiso para ver tu ubicación. Escribí tu dirección o una esquina.", true);
-    else tarjetaProblema("Sin recorrido", "Muy lejos", "Esta línea no pasa cerca de ese lugar. Mirá abajo qué línea te conviene.", true);
+    else tarjetaProblema("Sin recorrido", "Muy lejos", estado.caminarMas ? "Esta línea no pasa cerca de ese lugar. Mirá abajo qué línea te conviene." : "Esta línea no pasa cerca. Mirá abajo otra línea, o en Ajustes activá “caminar más”.", true);
     $("salirTitulo").textContent = "—"; $("salirSub").textContent = ""; $("nomBajar").textContent = "—";
     return;
   }
@@ -707,6 +712,93 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && !$("vistaPrincipal").classList.contains("oculto")) { mantenerPantalla(); refrescar(); }
 });
 
+// ================= Llevame a la parada (a pie) =================
+// Flecha hacia la parada (con la brújula del celular si tiene), metros que faltan,
+// aviso con voz cada tanto y al llegar. Para ir calle por calle, abre el mapa del celular.
+const PUNTOS = ["el norte", "el noreste", "el este", "el sureste", "el sur", "el suroeste", "el oeste", "el noroeste"];
+const haciaDonde = (g) => PUNTOS[Math.round(g / 45) % 8];
+const guia = { abierta: false, rumbo: null, ultimoDicho: null, llego: false, timer: null };
+function alOrientar(e) {
+  let r = null;
+  if (typeof e.webkitCompassHeading === "number") r = e.webkitCompassHeading;
+  else if (e.absolute && typeof e.alpha === "number") r = 360 - e.alpha;
+  if (r != null) guia.rumbo = (r + (screen.orientation && screen.orientation.angle || 0) + 360) % 360;
+}
+async function encenderBrujula() {
+  try {
+    if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") await DeviceOrientationEvent.requestPermission();
+  } catch (e) {}
+  window.addEventListener("deviceorientationabsolute", alOrientar);
+  window.addEventListener("deviceorientation", alOrientar);
+}
+function apagarBrujula() {
+  window.removeEventListener("deviceorientationabsolute", alOrientar);
+  window.removeEventListener("deviceorientation", alOrientar);
+}
+function datosGuia() {
+  const v = estado.viaje, yo = estado.yo;
+  if (!v || !yo) return null;
+  const parada = estado.nodos[v.sube], d = metros(yo, parada), g = rumbo(yo, parada);
+  return { parada, nombre: parada.nombre || "tu parada", d, g, min: Math.max(1, Math.round(d / PASO_M_MIN)) };
+}
+function consejoGiro(g) {
+  if (guia.rumbo == null) return `Caminá hacia ${haciaDonde(g)}`;
+  const giro = ((g - guia.rumbo) + 540) % 360 - 180;     // -180..180, + = a la derecha
+  if (Math.abs(giro) <= 25) return "Seguí derecho";
+  if (Math.abs(giro) >= 150) return "Date vuelta";
+  return giro > 0 ? (giro < 70 ? "Doblá un poco a la derecha" : "Doblá a la derecha") : (giro > -70 ? "Doblá un poco a la izquierda" : "Doblá a la izquierda");
+}
+function fraseGuia(x) {
+  if (x.d < 30) return `Llegaste a la parada ${x.nombre}. Esperá el ${estado.codigo} acá.`;
+  return `Tu parada, ${x.nombre}, está a ${txtMetros(x.d).replace("km", "kilómetros").replace(" m", " metros")}, hacia ${haciaDonde(x.g)}. Son unos ${x.min} minutos caminando.`;
+}
+function pintarGuia() {
+  if (!guia.abierta) return;
+  const x = datosGuia(), c = $("hojaCuerpo");
+  if (!x) { $("guiaDist").textContent = "—"; $("guiaGiro").textContent = "Buscando tu ubicación…"; return; }
+  const giro = guia.rumbo == null ? x.g : x.g - guia.rumbo;
+  $("guiaFlecha").style.transform = `rotate(${Math.round(giro)}deg)`;
+  $("guiaNorte").classList.toggle("oculto", guia.rumbo != null);
+  if (x.d < 30) {
+    $("guiaDist").textContent = "¡Llegaste!"; $("guiaMin").textContent = "";
+    $("guiaGiro").textContent = `Esperá el ${estado.codigo} en ${x.nombre}`;
+    c.querySelector(".brujula").classList.add("llego");
+    if (!guia.llego) { guia.llego = true; hablar(fraseGuia(x)); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+    return;
+  }
+  c.querySelector(".brujula").classList.remove("llego"); guia.llego = false;
+  $("guiaDist").textContent = txtMetros(x.d); $("guiaMin").textContent = `unos ${x.min} min caminando`;
+  $("guiaGiro").textContent = consejoGiro(x.g);
+  // Con voz cada 100 m menos (o 50 m cuando falta poco).
+  const paso = x.d < 200 ? 50 : 100;
+  if (guia.ultimoDicho == null || guia.ultimoDicho - x.d >= paso) { if (guia.ultimoDicho != null) hablar(fraseGuia(x)); guia.ultimoDicho = x.d; }
+}
+function abrirGuia() {
+  const x = datosGuia();
+  if (!x) { avisar("Todavía no sé dónde estás", "Activá la ubicación del celular para que te lleve a la parada."); return; }
+  abrirHoja("Llevame a la parada", (c) => {
+    c.innerHTML = `<div class="guia">
+      <div class="brujula"><span class="norte" id="guiaNorte">N</span><div class="aguja" id="guiaFlecha">${svgUso("i-flecha", 64)}</div></div>
+      <div class="guia-dist" id="guiaDist"></div><div class="guia-min" id="guiaMin"></div>
+      <div class="guia-giro" id="guiaGiro"></div>
+      <p class="chico">Vas a <b>${x.nombre.replace(/[<>&]/g, "")}</b>. La flecha apunta a la parada${"ondeviceorientationabsolute" in window || "ondeviceorientation" in window ? ": sostené el celular acostado, con la pantalla hacia arriba." : "."}</p>
+    </div>`;
+    const voz = el("button", "boton amarillo"); voz.innerHTML = svgUso("i-voz", 20); voz.append(el("span", "", "Decímelo en voz"));
+    voz.onclick = () => { const y = datosGuia(); if (y) hablar(fraseGuia(y) + (y.d >= 30 ? " " + consejoGiro(y.g) + "." : "")); };
+    const mapa = el("a", "boton blanco"); mapa.innerHTML = svgUso("i-lugar", 20); mapa.append(el("span", "", "Indicaciones calle por calle"));
+    mapa.href = `https://www.google.com/maps/dir/?api=1&destination=${x.parada.lat.toFixed(6)},${x.parada.lon.toFixed(6)}&travelmode=walking`;
+    mapa.target = "_blank"; mapa.rel = "noopener";
+    const dos = el("div", "dos"); dos.append(voz, mapa); c.append(dos);
+  });
+  guia.abierta = true; guia.ultimoDicho = null; guia.llego = false;
+  encenderBrujula();
+  pintarGuia();
+  hablar(fraseGuia(x) + (x.d >= 30 ? " Te aviso a medida que te acercás." : ""));
+  clearInterval(guia.timer); guia.timer = setInterval(() => { if ($("velo").classList.contains("oculto")) cerrarGuia(); else pintarGuia(); }, 500);
+}
+function cerrarGuia() { guia.abierta = false; clearInterval(guia.timer); apagarBrujula(); }
+$("btnCaminar").onclick = abrirGuia;
+
 // ================= Recomendar la mejor línea =================
 // El servidor revisa todas las líneas: cuáles te dejan cerca de tu destino, en el sentido correcto,
 // y cuándo llega el próximo colectivo de cada una.
@@ -716,7 +808,7 @@ function pedirReco() {
   timerReco = setTimeout(async () => {
     const o = origenEfectivo().p, d = puntoDe(estado.hacia);
     if (!o || !d) { pintarReco(null); return; }
-    const clave = [o.lat, o.lon, d.lat, d.lon].map((x) => x.toFixed(3)).join(",");
+    const clave = [o.lat, o.lon, d.lat, d.lon].map((x) => x.toFixed(3)).join(",") + (estado.caminarMas ? ",c" : "");
     if (estado.reco && estado.reco.clave === clave && Date.now() - estado.reco.t < 30000) { pintarReco(estado.reco.r); return; }
     if (recoPidiendo === clave) return;
     recoPidiendo = clave;
@@ -724,7 +816,7 @@ function pedirReco() {
     // Se cuenta una búsqueda (anónima) solo si cambió la zona de salida o de destino, no al caminar unos metros.
     const zona = [o.lat, o.lon, d.lat, d.lon].map((x) => Math.round(x / 0.005)).join(","), contar = zona !== zonaContada;
     try {
-      const r = await api(`recomendar&o=${o.lat.toFixed(5)},${o.lon.toFixed(5)}&d=${d.lat.toFixed(5)},${d.lon.toFixed(5)}${contar ? "&n=1" : ""}`);
+      const r = await api(`recomendar&o=${o.lat.toFixed(5)},${o.lon.toFixed(5)}&d=${d.lat.toFixed(5)},${d.lon.toFixed(5)}${estado.caminarMas ? "&c=1" : ""}${contar ? "&n=1" : ""}`, API_RECO);
       if (contar) zonaContada = zona;
       estado.reco = { clave, t: Date.now(), r };
       pintarReco(r);
@@ -766,6 +858,19 @@ function chipReco(x) {
   b.onclick = () => cambiarLinea(x.cod, x.desc);
   return b;
 }
+// Opción "caminar más": muestra también líneas con la parada más lejos (hasta unos 2 km).
+function ponerCaminarMas(on) {
+  estado.caminarMas = on; guardarLocal("caminarMas", on ? "1" : "0");
+  estado.reco = null; estado.fijada = null;
+  if (estado.nodos.length) { recalcularViaje(true); dibujarFijos(); actualizarPantalla(); } else pedirReco();
+}
+function botonCaminarMas() {
+  const b = el("button", "boton blanco caminarMas");
+  b.innerHTML = svgUso("i-caminar", 20);
+  b.append(el("span", "", estado.caminarMas ? "Mostrar solo paradas cerca" : "Ver más líneas, aunque tenga que caminar más"));
+  b.onclick = () => { ponerCaminarMas(!estado.caminarMas); hablar(estado.caminarMas ? "Busco líneas aunque tengas que caminar un poco más. Después te guío hasta la parada." : "Muestro solo las paradas que quedan cerca."); };
+  return b;
+}
 let ultimoConsejo = "";
 function pintarReco(r) {
   const nota = (c, txt) => c.append(el("div", "nota", txt));
@@ -776,11 +881,12 @@ function pintarReco(r) {
   else if (r === "error") nota(L, "No pude buscar líneas ahora. Revisá internet.");
   else if (!r) nota(L, estado.gpsError && !estado.casa ? "No sé dónde estás: activá la ubicación o tocá “Estoy en”." : "Buscando dónde estás…");
   else if (r.cerca) nota(L, `Está muy cerca: caminando tardás unos ${r.apie} min.`);
-  else if (!r.opciones.length) nota(L, "Ninguna línea te deja cerca de ese destino. Probá con otra dirección.");
+  else if (!r.opciones.length) nota(L, estado.caminarMas ? "Ninguna línea te deja cerca de ese destino, ni caminando hasta 2 km. Probá con otra dirección." : "Ninguna línea te deja cerca de ese destino.");
   else {
     r.opciones.slice(0, 4).forEach((x) => L.append(filaReco(x)));
     if (sinVivo) nota(L, "SAETA no está mostrando los colectivos en este momento. Te ordené las líneas por recorrido; el tiempo de espera aparece cuando vuelva.");
   }
+  if (r && r !== "cargando" && r !== "error" && !r.cerca) L.append(botonCaminarMas());
   // Pantalla principal: según convenga, la lista entera o solo un atajo
   const caja = $("cajaReco"), lista = $("recoLista"), opc = r && r.opciones ? r.opciones : [];
   lista.innerHTML = "";
@@ -874,7 +980,7 @@ function abrirHoja(titulo, armar) {
   $("velo").classList.remove("oculto");
   document.body.style.overflow = "hidden";
 }
-function cerrarHoja() { $("velo").classList.add("oculto"); document.body.style.overflow = ""; clearTimeout(timerBusca); }
+function cerrarHoja() { $("velo").classList.add("oculto"); document.body.style.overflow = ""; clearTimeout(timerBusca); if (guia.abierta) cerrarGuia(); }
 $("btnCerrarHoja").onclick = cerrarHoja;
 $("velo").onclick = (e) => { if (e.target === $("velo")) cerrarHoja(); };
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrarHoja(); });
@@ -986,6 +1092,10 @@ function abrirAjustes() {
   abrirHoja("Ajustes", (c) => {
     c.append(el("div", "seccion", "Colectivo"));
     c.append(opcion("i-bus", "amarillo", "Elegir otra línea", `Ahora: línea ${estado.codigo}`, () => { cerrarHoja(); abrirLineas(true); }));
+    c.append(el("div", "seccion", "Caminar"));
+    const filaC = el("label", "ajuste"), iC = el("input"); iC.type = "checkbox"; iC.setAttribute("role", "switch"); iC.checked = estado.caminarMas;
+    iC.onchange = () => ponerCaminarMas(iC.checked);
+    filaC.append(el("span", "", "Recomendarme líneas aunque tenga que caminar más (hasta 2 km)"), iC); c.append(filaC);
     c.append(el("div", "seccion", "Lugares"));
     c.append(opcion("i-casa", "amarillo", "Mi casa", estado.casa ? "Guardada · tocá para cambiarla" : "Sin guardar · tocá para elegirla", () => abrirLugar("casa")));
     c.append(el("div", "seccion", "Para ver mejor"));
@@ -1089,6 +1199,7 @@ if (/[?&]debug/.test(location.search)) window.__ya = { estado, revisarAvisos, no
 // ================= Arranque =================
 ponerLetra(leerLocal("letra") === "1");
 ponerAviso(leerLocal("aviso") !== "0", false);
+estado.caminarMas = leerLocal("caminarMas") === "1";
 (async function arrancar() {
   const q = new URLSearchParams(location.hash.slice(1));
   let cfg = leerJson("saeta-v2");
