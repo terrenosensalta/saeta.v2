@@ -1,6 +1,6 @@
 // Guarda la app para que abra al instante. Los datos en vivo nunca se guardan.
-const CACHE = "saeta-v2-1";
-const BASE = ["./", "./index.html", "./app.js", "./logo.svg", "./icon-192.png", "./manifest.webmanifest",
+const CACHE = "saeta-v2-2";
+const BASE = ["./", "./index.html", "./app.js", "./logo.png", "./icon-192.png", "./manifest.webmanifest",
   "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css", "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(BASE)).catch(() => {}));

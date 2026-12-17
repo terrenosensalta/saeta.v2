@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="SAETA">
 <meta name="description" content="Mirá en tiempo real por dónde viene tu colectivo SAETA en Salta.">
 <title>SAETA · ¿Por dónde viene?</title>
-<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="icon" href="logo.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fotttmvhpxtvzgykwvly.supabase.co" crossorigin>
@@ -246,7 +246,7 @@
   .leaflet-tooltip.t-negro::before { display: none; }
 
   .cargando { display: grid; place-items: center; min-height: 60vh; gap: 1rem; text-align: center; color: var(--ink-2); font-weight: 700; }
-  .cargando img { width: 5rem; height: 5rem; border-radius: 1.3rem; animation: late 1.4s ease-in-out infinite; }
+  .cargando img { width: 9rem; height: auto; border-radius: 0; animation: late 1.4s ease-in-out infinite; }
   @media (hover: hover) and (pointer: fine) { .opcion:hover, .linea:hover, .fav:not(.activa):hover, .circ:hover { background: var(--surface-muted); } }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
@@ -350,12 +350,12 @@
 </div>
 
 <main>
-<div class="cargando" id="vistaCargando"><img src="logo.svg" alt=""><span>Cargando…</span></div>
+<div class="cargando" id="vistaCargando"><img src="logo-completo.png" alt="SAETA"><span>Cargando…</span></div>
 
 <!-- ===================== PANTALLA PRINCIPAL ===================== -->
 <section id="vistaPrincipal" class="vista oculto">
   <div class="top">
-    <img class="logo" src="logo.svg" alt="SAETA">
+    <img class="logo" src="logo.png" alt="SAETA">
     <div class="favs" id="favs" role="tablist" aria-label="Mis líneas"></div>
     <button class="circ" id="btnAjustes" aria-label="Ajustes"><svg width="22" height="22"><use href="#i-ajustes"/></svg></button>
   </div>
@@ -432,7 +432,7 @@
 <!-- ===================== LÍNEAS ===================== -->
 <section id="vistaLineas" class="vista oculto">
   <div class="top">
-    <img class="logo" src="logo.svg" alt="">
+    <img class="logo" src="logo.png" alt="">
     <div style="flex:1"><h1>Elegí tu colectivo</h1></div>
     <button class="circ oculto" id="btnCerrarLineas" aria-label="Volver"><svg width="20" height="20"><use href="#i-x"/></svg></button>
   </div>
