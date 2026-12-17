@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1d4f9f">
+<meta name="theme-color" content="#003a88">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SAETA">
 <meta name="description" content="Mirá en tiempo real por dónde viene tu colectivo SAETA en Salta.">
-<title>SAETA · ¿Por dónde viene?</title>
+<title>SAETA · Ya llega</title>
 <link rel="icon" href="logo.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fotttmvhpxtvzgykwvly.supabase.co" crossorigin>
 <link rel="preconnect" href="https://tile.openstreetmap.org">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="fuente.css">
 <link rel="stylesheet" href="leaflet/leaflet.css">
 <script src="leaflet/leaflet.js" defer></script>
 <style>
@@ -32,7 +32,7 @@
   *, *::before, *::after { box-sizing: border-box; min-width: 0; }
   html { -webkit-tap-highlight-color: transparent; }
   body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.4; overflow-x: hidden;
-    font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 500; -webkit-font-smoothing: antialiased; }
+    font-family: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 500; -webkit-font-smoothing: antialiased; }
   main { max-width: 32rem; margin: 0 auto; padding: max(.7rem, env(safe-area-inset-top)) .9rem 2rem; display: flex; flex-direction: column; gap: .8rem; }
   h1 { font-size: 1.55rem; line-height: 1.15; margin: 0; font-weight: 800; letter-spacing: -.02em; }
   h2 { font-size: 1.2rem; margin: 0; font-weight: 800; }
@@ -242,7 +242,7 @@
   .m-parada { border-radius: 50%; background: var(--ink); color: #fff; border: 3px solid #fff; display: grid; place-items: center; box-shadow: 0 4px 12px rgba(20,21,24,.3); }
   .m-yo { border-radius: 50%; background: var(--blue); border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37,99,235,.22); }
   .m-dest { border-radius: 50%; background: #fff; border: 3px solid var(--ink); display: grid; place-items: center; }
-  .leaflet-tooltip.t-negro { background: var(--ink); color: #fff; border: 0; border-radius: 999px; font: 800 12.5px/1.2 "Plus Jakarta Sans", system-ui, sans-serif; padding: 4px 9px; box-shadow: 0 3px 10px rgba(20,21,24,.25); white-space: nowrap; }
+  .leaflet-tooltip.t-negro { background: var(--ink); color: #fff; border: 0; border-radius: 999px; font: 800 12.5px/1.2 "Atkinson Hyperlegible Next", system-ui, sans-serif; padding: 4px 9px; box-shadow: 0 3px 10px rgba(20,21,24,.25); white-space: nowrap; }
   .leaflet-tooltip.t-negro::before { display: none; }
 
   .cargando { display: grid; place-items: center; min-height: 60vh; gap: 1rem; text-align: center; color: var(--ink-2); font-weight: 700; }
@@ -323,6 +323,94 @@
   .m-parada { background: var(--azul-osc); }
   .m-dest { border-color: var(--azul-osc); }
   .leaflet-tooltip.t-negro { background: var(--azul-osc); }
+
+  /* =====================================================================
+     DISEÑO SAETA: franja azul con el óvalo del logo, cielo salteño de fondo
+     y letra Atkinson Hyperlegible (hecha para personas que ven poco).
+     ===================================================================== */
+  :root {
+    --saeta: #003a88; --saeta-2: #0b4daa; --noche: #0a2457; --cielo: #eaf1fb; --celeste: #5aa9f0; --ambar: #f5b301;
+    --bg: var(--cielo); --ink: var(--noche); --ink-2: #3b4c6e; --ink-3: #5a6a88; --border: #d3deee; --surface-muted: #e3ebf7;
+    --azul: var(--saeta); --azul-2: var(--saeta-2); --azul-osc: var(--noche); --blue: var(--saeta-2); --celeste-claro: #e6f0fd;
+    --sombra: 0 1px 2px rgba(10,36,87,.06), 0 6px 18px rgba(10,36,87,.07);
+  }
+  body { font-weight: 400; letter-spacing: .005em; }
+  b, strong { font-weight: 700; }
+  h1 { font-weight: 800; letter-spacing: -.015em; }
+
+  /* Franja superior */
+  .banda { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: .35rem;
+    background: radial-gradient(90% 120% at 12% 0%, rgba(78,163,255,.38), transparent 60%), linear-gradient(150deg, #1360c9 0%, #0a45a0 50%, #003a88 100%);
+    color: #fff; border-radius: 0 0 1.9rem 1.9rem;
+    margin: calc(-1 * max(.7rem, env(safe-area-inset-top))) -.9rem 0; padding: max(.9rem, env(safe-area-inset-top)) .9rem 3rem; }
+  /* el anillo del logo de SAETA, grande y suave, asomando por la derecha */
+  .banda::before { content: ""; position: absolute; z-index: -1; width: 30rem; height: 13rem; right: -13rem; top: -4.5rem;
+    border-radius: 50%; border: 1.7rem solid rgba(255,255,255,.075); }
+  .banda::after { content: ""; position: absolute; z-index: -1; width: 21rem; height: 7.6rem; right: -8.6rem; top: -1.6rem;
+    border-radius: 50%; border: 2px solid rgba(90,169,240,.38); }
+  .banda.alta { padding-bottom: 3.4rem; }
+  .banda h1 { color: #fff; font-size: 2.15rem; line-height: 1.05; margin-top: 1.1rem; }
+  .banda .bajada { color: rgba(255,255,255,.86); font-size: 1.02rem; line-height: 1.35; max-width: 21rem; }
+  .banda .logo { width: 3.1rem; height: 3.1rem; margin: -.2rem -.15rem; border-radius: 0; box-shadow: none; background: none; }
+  .banda .circ { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.3); color: #fff; box-shadow: none; }
+  .banda .fav { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); color: #fff; }
+  .banda .fav .insignia { background: #fff; color: var(--saeta); }
+  .banda .fav.activa { background: #fff; border-color: #fff; color: var(--saeta); }
+  .banda .fav.activa .insignia { background: var(--saeta); color: #fff; }
+  .banda .fav.mas { background: transparent; color: rgba(255,255,255,.92); border-color: rgba(255,255,255,.5); }
+
+  /* La tarjeta de viaje se monta sobre el borde de la franja */
+  .banda + .ruta { margin-top: -3.05rem; z-index: 1; border: 0; box-shadow: 0 2px 4px rgba(10,36,87,.08), 0 14px 30px rgba(10,36,87,.16); }
+  .ruta button.campo + button.campo { border-top-color: var(--border); }
+  .ruta small { text-transform: none; letter-spacing: 0; font-size: .86rem; font-weight: 700; color: var(--ink-3); }
+  .ruta b { font-weight: 800; font-size: 1.08rem; }
+  .punto.desde { background: var(--celeste-claro); color: var(--saeta-2); }
+  .punto.hacia { background: var(--saeta); color: #fff; }
+
+  /* Títulos de sección en minúscula normal: se leen mejor */
+  .seccion, .reco h3 { text-transform: none; letter-spacing: 0; font-size: 1.08rem; font-weight: 800; color: var(--ink); }
+  .etiqueta { text-transform: none; letter-spacing: 0; font-size: .95rem; font-weight: 700; }
+  .linea small { text-transform: none; letter-spacing: 0; font-size: .84rem; font-weight: 400; color: var(--ink-3); }
+
+  /* Número de línea como el cartel del colectivo: azul con filete blanco */
+  .codigo { background: var(--saeta); color: #fff; border: 0; border-radius: .6rem; font-weight: 800;
+    box-shadow: inset 0 0 0 2.5px var(--saeta), inset 0 0 0 4px rgba(255,255,255,.9); }
+  .insignia { border-radius: .45rem; font-weight: 800; }
+
+  /* Recomendaciones: tarjetas; todas las líneas: una lista agrupada */
+  .reco { border: 0; box-shadow: var(--sombra); border-radius: 1.4rem; padding: 1rem; }
+  .opc { border: 1.5px solid var(--border); border-radius: 1rem; }
+  .opc.mejor { border: 2px solid var(--saeta); background: #f2f7ff; }
+  .opc .llega { font-weight: 800; font-size: 1.12rem; }
+  .opc small { font-size: .88rem; }
+  #listaLineas { background: var(--surface); border-radius: 1.4rem; box-shadow: var(--sombra); gap: 0; overflow: hidden; }
+  #listaLineas .linea { border: 0; border-radius: 0; min-height: 4.4rem; }
+  #listaLineas .linea + .linea { border-top: 1px solid var(--border); }
+  #listaLineas .linea.elegida { background: #f2f7ff; }
+  #listaLineas .vacio { background: transparent; }
+  .linea b { font-weight: 700; font-size: 1.05rem; }
+  .buscador { border: 0; box-shadow: var(--sombra); border-radius: 1.1rem; min-height: 3.4rem; }
+  .filtro { border-color: #c4d3ea; background: transparent; color: var(--ink-2); font-weight: 700; }
+  .filtro.activo { background: var(--saeta); border-color: var(--saeta); color: #fff; }
+  .mias { background: #fff; border: 0; box-shadow: var(--sombra); }
+  .chico { color: var(--ink-2); }
+
+  /* Tarjeta principal y botones en el azul de SAETA */
+  .heroe { background: radial-gradient(120% 90% at 100% 100%, rgba(90,169,240,.55) 0 18%, transparent 19%),
+      linear-gradient(160deg, #0b4daa 0%, #003a88 55%, #002f70 100%); box-shadow: 0 12px 28px rgba(0,58,136,.26); }
+  .pastilla.llega { background: var(--ambar); border-color: var(--ambar); color: var(--noche); }
+  .pordonde { background: var(--saeta); box-shadow: 0 8px 20px rgba(0,58,136,.28); }
+  .salir { background: var(--noche); }
+
+  /* Pantalla de carga: toda azul, con el logo en blanco */
+  .cargando { position: fixed; inset: 0; z-index: 40; min-height: 100vh; overflow: hidden;
+    background: radial-gradient(80% 60% at 20% 10%, rgba(78,163,255,.4), transparent 60%), linear-gradient(150deg, #1360c9 0%, #0a45a0 50%, #002a66 100%); color: rgba(255,255,255,.86);
+    font-size: 1.05rem; font-weight: 700; align-content: center; gap: 1.4rem; }
+  .cargando::before { content: ""; position: absolute; width: 44rem; height: 19rem; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    border-radius: 50%; border: 2.4rem solid rgba(255,255,255,.06); }
+  .cargando img { width: 15rem; height: auto; position: relative; margin-bottom: -1.5rem; }
+  .cargando span { position: relative; }
+  @media (prefers-reduced-motion: reduce) { .cargando img { animation: none; } }
 </style>
 </head>
 <body>
@@ -350,15 +438,17 @@
 </div>
 
 <main>
-<div class="cargando" id="vistaCargando"><img src="logo-completo.png" alt="SAETA"><span>Cargando…</span></div>
+<div class="cargando" id="vistaCargando"><img src="logo-completo.png" alt="SAETA, ya llega"><span>Buscando tu colectivo…</span></div>
 
 <!-- ===================== PANTALLA PRINCIPAL ===================== -->
 <section id="vistaPrincipal" class="vista oculto">
-  <div class="top">
-    <img class="logo" src="logo.png" alt="SAETA">
-    <div class="favs" id="favs" role="tablist" aria-label="Mis líneas"></div>
-    <button class="circ" id="btnAjustes" aria-label="Ajustes"><svg width="22" height="22"><use href="#i-ajustes"/></svg></button>
-  </div>
+  <header class="banda">
+    <div class="top">
+      <img class="logo" src="logo-blanco.png" alt="SAETA">
+      <div class="favs" id="favs" role="tablist" aria-label="Mis líneas"></div>
+      <button class="circ" id="btnAjustes" aria-label="Ajustes"><svg width="22" height="22"><use href="#i-ajustes"/></svg></button>
+    </div>
+  </header>
 
   <div class="ruta">
     <button class="campo" id="campoDesde">
@@ -431,11 +521,15 @@
 
 <!-- ===================== LÍNEAS ===================== -->
 <section id="vistaLineas" class="vista oculto">
-  <div class="top">
-    <img class="logo" src="logo.png" alt="">
-    <div style="flex:1"><h1>Elegí tu colectivo</h1></div>
-    <button class="circ oculto" id="btnCerrarLineas" aria-label="Volver"><svg width="20" height="20"><use href="#i-x"/></svg></button>
-  </div>
+  <header class="banda alta">
+    <div class="top">
+      <img class="logo" src="logo-blanco.png" alt="SAETA">
+      <div style="flex:1"></div>
+      <button class="circ oculto" id="btnCerrarLineas" aria-label="Volver"><svg width="20" height="20"><use href="#i-x"/></svg></button>
+    </div>
+    <h1>Elegí tu colectivo</h1>
+    <p class="bajada">Te digo cuál te conviene y cuánto falta para que llegue a tu parada.</p>
+  </header>
   <div class="ruta">
     <button class="campo" id="campoHaciaL">
       <span class="punto hacia"><svg width="16" height="16"><use href="#i-bandera"/></svg></span>
