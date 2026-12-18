@@ -1,6 +1,7 @@
-// SAETA v2: recomendación de líneas (con opción de caminar más). Solo lectura.
+// SAETA v2: recomendación de líneas (con opción de caminar más) y buscador de lugares. Solo lectura.
 // Usa el índice de paradas que ya mantiene la función "saeta" (tabla indice_saeta).
 import { recomendar } from "./reco.js";
+import { buscarLugares } from "./buscar.js";
 
 const BASE = "https://salta.miredbus.com.ar/rest/";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, OPTIONS", "Access-Control-Allow-Headers": "*" };
@@ -65,6 +66,16 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "GET") return new Response("Method not allowed", { status: 405, headers: CORS });
   const url = new URL(req.url);
+  if (url.searchParams.get("p") === "buscar") {
+    const cerca = punto(url.searchParams.get("c"));
+    const ind = await obtenerIndice().catch(() => []);
+    try {
+      const r = await buscarLugares(url.searchParams.get("q") ?? "", ind, cerca);
+      return new Response(JSON.stringify(r), { headers: JSONH });
+    } catch (_e) {
+      return new Response(JSON.stringify({ error: "sin conexión con el buscador" }), { status: 504, headers: JSONH });
+    }
+  }
   if (url.searchParams.get("p") !== "recomendar") return new Response(JSON.stringify({ error: "ruta no permitida" }), { status: 400, headers: JSONH });
   const o = punto(url.searchParams.get("o")), d = punto(url.searchParams.get("d"));
   if (!o || !d) return new Response(JSON.stringify({ error: "faltan origen o destino" }), { status: 400, headers: JSONH });

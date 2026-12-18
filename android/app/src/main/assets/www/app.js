@@ -789,6 +789,10 @@ function abrirGuia() {
     mapa.href = `https://www.google.com/maps/dir/?api=1&destination=${x.parada.lat.toFixed(6)},${x.parada.lon.toFixed(6)}&travelmode=walking`;
     mapa.target = "_blank"; mapa.rel = "noopener";
     const dos = el("div", "dos"); dos.append(voz, mapa); c.append(dos);
+    // Street View: para reconocer la esquina antes de llegar (abre Google Maps, no gasta nada).
+    const calle = el("a", "boton blanco"); calle.innerHTML = svgUso("i-parada", 20); calle.append(el("span", "", "Ver la parada en Street View"));
+    calle.href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${x.parada.lat.toFixed(6)},${x.parada.lon.toFixed(6)}`;
+    calle.target = "_blank"; calle.rel = "noopener"; calle.style.marginTop = ".5rem"; c.append(calle);
   });
   guia.abierta = true; guia.ultimoDicho = null; guia.llego = false;
   encenderBrujula();
@@ -1059,12 +1063,20 @@ function abrirLugar(cual) {
       if (q.length < 3) return;
       timerBusca = setTimeout(async () => {
         try {
-          const d = await api("buscar&q=" + encodeURIComponent(q));
+          // Buscador nuevo (paradas + Google Maps + ArcGIS + OpenStreetMap); si no responde, el de antes.
+          const cerca = estado.yo ? `&c=${estado.yo.lat.toFixed(2)},${estado.yo.lon.toFixed(2)}` : "";   // ~1 km: solo para ordenar
+          let d;
+          try { d = await api("buscar&q=" + encodeURIComponent(q) + cerca, API_RECO); }
+          catch (e) { d = await api("buscar&q=" + encodeURIComponent(q)); }
           if (id !== buscaId) return;
           cargando.remove();
+          if (d.corregido) resultados.append(el("div", "vacio chico", `Buscando “${d.corregido}”`));
+          const textoTipo = { parada: "Parada de colectivo", lugar: "Lugar", barrio: "Barrio", calle: "Calle", esquina: "Esquina", direccion: "Dirección" };
           for (const r of d.resultados || []) {
             const nombre = r.nombre.replace(/ & /g, " y ").replace(/^(Calle|Avenida) /, (m) => m === "Calle " ? "" : m);
-            resultados.append(opcion("i-lugar", "", nombre, "Dirección", () => elegir({ lat: r.lat, lon: r.lon, nombre })));
+            const detalle = r.detalle || textoTipo[r.tipo] || "Dirección";
+            const ic = r.tipo === "parada" ? ["i-parada", "amarillo"] : r.tipo === "barrio" ? ["i-casa", ""] : ["i-lugar", ""];
+            resultados.append(opcion(ic[0], ic[1], nombre, detalle, () => elegir({ lat: r.lat, lon: r.lon, nombre: nombre.replace(/…$/, "") })));
           }
           if (!resultados.children.length) resultados.append(el("div", "vacio", "No encontré ese lugar. Probá con una esquina: “Belgrano y Sarmiento”."));
         } catch (e) { if (id === buscaId) cargando.textContent = "No pude buscar. Revisá internet."; }
