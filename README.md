@@ -1,10 +1,14 @@
-# SAETA V2 · iOS
+# SAETA V2 · Web y iOS
 
-Versión para iPhone e iPad (iOS 15+) de **SAETA V2**, creada a partir del Space [`floresalejandroar/saeta-v2`](https://huggingface.co/spaces/floresalejandroar/saeta-v2).
+🌐 **Abrir la app web en GitHub Pages:** [https://terrenosensalta.github.io/saeta.v2/](https://terrenosensalta.github.io/saeta.v2/)  
+🪞 **Espejo en Hugging Face Space:** [floresalejandroar/saeta-v2](https://huggingface.co/spaces/floresalejandroar/saeta-v2)
+
+Versión web (publicada en GitHub Pages) y app para iPhone e iPad (iOS 15+) de **SAETA V2**, clonadas desde el Space [`floresalejandroar/saeta-v2`](https://huggingface.co/spaces/floresalejandroar/saeta-v2).
 
 ## Estructura del repositorio
 
-- `web/` — Copia clonada del Space de Hugging Face (`index.html`, `app.js`, `barrios.json`, `sw.js`, íconos y logos).
+- `web/` — Copia exacta del Space de Hugging Face (`index.html`, `app.js`, `barrios.json`, `sw.js`, íconos y logos), publicada en [GitHub Pages](https://terrenosensalta.github.io/saeta.v2/).
+- `.github/workflows/deploy-pages.yml` — Publica automáticamente `web/` en GitHub Pages cada vez que cambia `main`.
 - `ios/` — App nativa en Swift (`WKWebView` + XcodeGen) que abre [`https://floresalejandroar-saeta-v2.static.hf.space`](https://floresalejandroar-saeta-v2.static.hf.space) y suma integración nativa con iOS:
   - **Notificaciones del sistema** (`UNUserNotificationCenter`, prioridad *time-sensitive* en iOS 15+, sincronizadas con los ajustes del iPhone).
   - **Vibración** para los avisos de llegada (`navigator.vibrate`).
