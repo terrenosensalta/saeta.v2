@@ -1,0 +1,76 @@
+name: Build iOS IPA (SAETA V2)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/build-ipa.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/build-ipa.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar XcodeGen
+        run: brew install xcodegen
+
+      - name: Generar el proyecto de Xcode
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Compilar sin firmar
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          xcodebuild \
+            -project SaetaV2.xcodeproj \
+            -scheme SaetaV2 \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Empaquetar la IPA
+        working-directory: ios
+        run: |
+          APP=build/Build/Products/Release-iphoneos/SaetaV2.app
+          test -d "$APP"
+          rm -rf Payload && mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry SaetaV2-sin-firmar.ipa Payload
+          ls -lh SaetaV2-sin-firmar.ipa
+
+      - name: Subir la IPA como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: saeta-v2-ipa
+          path: ios/SaetaV2-sin-firmar.ipa
+
+      - name: Publicar la IPA como descarga
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-${{ github.run_number }}
+          name: SAETA V2 iOS ${{ github.run_number }}
+          prerelease: true
+          body: |
+            IPA **sin firmar** de **SAETA V2** para iPhone e iPad (iOS 15+).
+
+            Para instalarla:
+            - **Sideloadly** o **AltStore** desde una PC/Mac con tu Apple ID gratis (dura 7 días; AltStore la renueva sola).
+            - **TrollStore**, si tu iPhone es compatible (queda instalada sin vencimiento).
+          files: ios/SaetaV2-sin-firmar.ipa
