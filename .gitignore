@@ -1,0 +1,9 @@
+# Xcode / iOS build artifacts
+ios/build/
+ios/*.xcodeproj/
+ios/*.xcworkspace/
+ios/Payload/
+ios/*.ipa
+
+# macOS
+.DS_Store
